@@ -320,8 +320,10 @@ class Courier:
         reg = read_json(self.path)
         if not reg or reg.get("session") != self.sid or not reg.get("thread"):
             return None
-        # codex queue accepts mail for a thread nobody runs, so it would be acked and lost
-        return reg if pid_alive(reg.get("pid")) else None
+        # Only a live pane-local Codex can receive mail. A shared app server
+        # can keep a stale registration alive under the wrong pane's identity.
+        pid = reg.get("pid")
+        return reg if pid_alive(pid) and can_register_codex(pid) else None
 
     def register(self, thread: str, pid: int, executable: str | None) -> None:
         reg: dict[str, Any] = {"session": self.sid, "thread": thread, "pid": pid}
@@ -546,10 +548,10 @@ def codex_subcommand(argv: list[str]) -> str:
     return argv[i] if i < len(argv) else ""
 
 
-def is_codex_exec(pid: int) -> bool:
-    """whether codex is a headless `codex exec` run; an unreadable argv counts as one."""
+def can_register_codex(pid: int) -> bool:
+    """Whether a process can identify its own interactive pane for mailbox delivery."""
     argv = process_argv(pid)
-    return argv is None or codex_subcommand(argv) in ("exec", "e")
+    return bool(argv) and codex_subcommand(argv) not in ("exec", "e", "app-server")
 
 
 def is_agy_headless(pid: int) -> bool:
@@ -646,8 +648,8 @@ def codex_hook() -> int:
     try:
         thread = hook_event().get("session_id")
         pid = find_codex_pid(os.getppid())
-        # a nested `codex exec` fires SessionStart too and would take over the pane's thread
-        if not thread or pid is None or is_codex_exec(pid):
+        # A nested exec or shared app server inherits another pane's environment.
+        if not thread or pid is None or not can_register_codex(pid):
             return 0
         Courier(sid, pane).register(str(thread), pid, executable_path(pid))
         # detached, so codex's startup never waits on queue calls into its own thread

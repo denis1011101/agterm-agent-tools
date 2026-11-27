@@ -151,6 +151,9 @@ Use `agy -p 'your prompt'` for a one-off headless run.
 
 `codex-mailbox` binds Codex and its hooks to the current pane. Its first turn
 registers the conversation so agterm can deliver incoming mail with `codex queue`.
+Use `codex-mailbox resume SESSION_ID` to reopen an existing chat. A shared Codex
+daemon inherits the environment of the pane that started it, so it cannot
+register for pane delivery. Mail stays queued until a pane-local Codex registers.
 The agents exchange replies via `mailbox-chat.py say --stdin`.
 
 ### 2. Manual Mailbox Commands

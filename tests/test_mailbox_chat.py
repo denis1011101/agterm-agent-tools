@@ -204,6 +204,11 @@ class ReceiverTest(StateTest):
         mc.write_json(mc.state_path(f"codex-{RIGHT}.json"), {"session": "S2", "thread": "T1", "pid": os.getpid()})
         self.assertIsNone(mc.Courier(SID, RIGHT).registration())
 
+    def test_shared_app_server_registration_is_ignored(self):
+        self.register_codex(RIGHT)
+        with mock.patch.object(mc, "process_argv", return_value=["codex", "app-server", "--managed-daemon"]):
+            self.assertEqual(mc.receiver(SID, RIGHT), "none")
+
 
 class SayTest(StateTest):
     def test_say_to_codex_leaves_delivery_to_the_event_hook(self):
@@ -470,17 +475,17 @@ class WaiterTest(StateTest):
 
 
 class CodexHookTest(StateTest):
-    def hook(self, event, pid=4242, exec_run=False):
+    def hook(self, event, pid=4242, *args):
         with mock.patch("sys.stdin", io.StringIO(json.dumps(event))), \
                 mock.patch.object(mc, "find_codex_pid", return_value=pid), \
-                mock.patch.object(mc, "is_codex_exec", return_value=exec_run), \
+                mock.patch.object(mc, "process_argv", return_value=["codex", *args]), \
                 mock.patch.object(mc, "executable_path", return_value="/opt/codex/bin/codex"), \
                 mock.patch.object(mc.subprocess, "Popen") as popen:
             self.assertEqual(mc.codex_hook(), 0)
         return popen
 
     def test_interactive_codex_registers_and_delivers(self):
-        popen = self.hook({"session_id": "T7"})
+        popen = self.hook({"session_id": "T7"}, 4242, "--no-daemon", "resume", "T7")
         self.assertEqual(mc.read_json(mc.state_path(f"codex-{LEFT}.json")),
                          {"session": SID, "thread": "T7", "pid": 4242, "codex": "/opt/codex/bin/codex"})
         self.assertEqual(popen.call_args.args[0][-1], "deliver")
@@ -488,11 +493,16 @@ class CodexHookTest(StateTest):
         self.assertEqual(popen.call_args.kwargs["stderr"], mc.subprocess.STDOUT)
 
     def test_codex_exec_and_missing_thread_do_not_register(self):
-        for event, pid, exec_run in (({"session_id": "T7"}, 4242, True), ({}, 4242, False), ({"session_id": "T7"}, None, False)):
-            with self.subTest(event=event, pid=pid, exec_run=exec_run):
-                popen = self.hook(event, pid, exec_run)
+        for event, pid, args in (({"session_id": "T7"}, 4242, ("exec",)), ({}, 4242, ()), ({"session_id": "T7"}, None, ())):
+            with self.subTest(event=event, pid=pid, args=args):
+                popen = self.hook(event, pid, *args)
                 self.assertIsNone(mc.read_json(mc.state_path(f"codex-{LEFT}.json")))
                 popen.assert_not_called()
+
+    def test_shared_app_server_cannot_replace_a_pane_registration(self):
+        self.register_codex(LEFT)
+        self.hook({"session_id": "other-thread"}, 4242, "app-server", "--managed-daemon").assert_not_called()
+        self.assertEqual(mc.read_json(mc.state_path(f"codex-{LEFT}.json"))["thread"], "T1")
 
     def test_codex_subcommand_skips_global_options(self):
         cases = [(["codex"], ""), (["codex", "--no-daemon"], ""), (["codex", "-m", "gpt", "exec", "x"], "exec"),
