@@ -1,0 +1,52 @@
+#!/bin/sh
+# Start the mailbox receiver on agy's first interactive turn.
+AGY_BIN="${AGY_BIN:-$(command -v agy || printf '%s\n' "$HOME/.local/bin/agy")}"
+
+initial_prompt=
+expect_prompt=false
+parse_options=true
+# Rotate unhandled arguments to the end without changing their order.
+for arg do
+    shift
+    if [ "$expect_prompt" = true ]; then
+        initial_prompt=$arg
+        expect_prompt=false
+    elif [ "$parse_options" = true ]; then
+        case "$arg" in
+            -i|--prompt-interactive|-prompt-interactive)
+                expect_prompt=true
+                ;;
+            -i=*|--prompt-interactive=*|-prompt-interactive=*)
+                initial_prompt=${arg#*=}
+                ;;
+            -p|-p=*|--print|--print=*|-print|-print=*|--prompt|--prompt=*|-prompt|-prompt=*)
+                printf '%s\n' 'agy-mailbox requires an interactive session. Use agy directly for --print.' >&2
+                exit 2
+                ;;
+            --)
+                parse_options=false
+                set -- "$@" "$arg"
+                ;;
+            *)
+                set -- "$@" "$arg"
+                ;;
+        esac
+    else
+        set -- "$@" "$arg"
+    fi
+done
+if [ "$expect_prompt" = true ]; then
+    printf '%s\n' 'agy-mailbox: --prompt-interactive requires a prompt.' >&2
+    exit 2
+fi
+
+prompt='Initialize mailbox-chat for this agterm pane. Follow the mailbox hook and skill to start one tracked agy-wait task. If terminal sandboxing is enabled, request BypassSandbox=true for that command only.'
+if [ -n "$initial_prompt" ]; then
+    prompt="$prompt
+
+Once the waiter is running, handle this initial request:
+$initial_prompt"
+else
+    prompt="$prompt Reply READY once the waiter is running."
+fi
+exec "$AGY_BIN" --prompt-interactive "$prompt" "$@"

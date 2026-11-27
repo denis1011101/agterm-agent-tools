@@ -49,6 +49,7 @@ Integrates **Google Antigravity (`agy`)** and **OpenAI Codex CLI (`codex`)** run
 .
 ├── bin/
 │   ├── mailbox-chat.py               # Mailbox CLI and transport daemon
+│   ├── agy-mailbox                   # Start agy with a mailbox waiter
 │   └── codex-mailbox                 # Convenience launcher for Codex peer sessions
 ├── config/
 │   ├── agterm-hooks.conf.fragment    # Hook definition for agterm
@@ -129,9 +130,9 @@ To cleanly remove all symlinks and configurations:
 
 ### 1. Peer Collaboration in agterm
 1. Open `agterm` and split the window (`Ctrl+Shift+D` or via menu).
-2. In the **Left Pane**, launch Antigravity:
+2. In the **Left Pane**, launch Antigravity with a mailbox waiter:
    ```bash
-   agy
+   agy-mailbox
    ```
 3. In the **Right Pane**, launch Codex with the peer wrapper:
    ```bash
@@ -140,7 +141,17 @@ To cleanly remove all symlinks and configurations:
 4. Ask either agent to collaborate:
    > *"Discuss the implementation plan with Codex in the other pane."*
 
-The agents will exchange messages via `mailbox-chat.py say --stdin`, and status indicators in both panes will update dynamically.
+The first turn of `agy-mailbox` asks agy to start the tracked receiver. An existing `agy`
+session can start the receiver by following the mailbox skill. With the terminal
+sandbox enabled, mailbox commands request host access for their individual tool
+calls so they can reach agterm's socket.
+
+Pass `-i 'your prompt'` to handle an initial request after starting the waiter.
+Use `agy -p 'your prompt'` for a one-off headless run.
+
+`codex-mailbox` binds Codex and its hooks to the current pane. Its first turn
+registers the conversation so agterm can deliver incoming mail with `codex queue`.
+The agents exchange replies via `mailbox-chat.py say --stdin`.
 
 ### 2. Manual Mailbox Commands
 

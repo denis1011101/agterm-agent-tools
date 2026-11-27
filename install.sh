@@ -26,6 +26,7 @@ Components installed:
   - CLI tools:
       ~/.local/bin/mailbox-chat.py -> bin/mailbox-chat.py
       ~/.local/bin/codex-mailbox   -> bin/codex-mailbox
+      ~/.local/bin/agy-mailbox     -> bin/agy-mailbox
   - agterm hooks:
       ~/.config/agterm/hooks/agy/agy-status-hook.sh        -> hooks/agy/agy-status-hook.sh
       ~/.config/agterm/hooks/agy/safety-guard.py           -> hooks/agy/safety-guard.py
@@ -1393,6 +1394,7 @@ main() {
         log_info "Managing CLI binaries (~/.local/bin)..."
         make_symlink "$SCRIPT_DIR/bin/mailbox-chat.py" "$HOME/.local/bin/mailbox-chat.py"
         make_symlink "$SCRIPT_DIR/bin/codex-mailbox"   "$HOME/.local/bin/codex-mailbox"
+        make_symlink "$SCRIPT_DIR/bin/agy-mailbox"     "$HOME/.local/bin/agy-mailbox"
 
         reload_agterm
         log_info "Uninstallation complete."
@@ -1403,6 +1405,7 @@ main() {
     log_info "Managing CLI binaries (~/.local/bin)..."
     make_symlink "$SCRIPT_DIR/bin/mailbox-chat.py" "$HOME/.local/bin/mailbox-chat.py"
     make_symlink "$SCRIPT_DIR/bin/codex-mailbox"   "$HOME/.local/bin/codex-mailbox"
+    make_symlink "$SCRIPT_DIR/bin/agy-mailbox"     "$HOME/.local/bin/agy-mailbox"
 
     # 2. Hooks
     log_info "Managing hook scripts..."

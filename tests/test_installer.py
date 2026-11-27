@@ -226,6 +226,9 @@ class TestInstaller(unittest.TestCase):
         # Binaries
         self.assertTrue((home / ".local/bin/mailbox-chat.py").is_symlink())
         self.assertTrue((home / ".local/bin/codex-mailbox").is_symlink())
+        agy_mailbox = home / ".local/bin/agy-mailbox"
+        self.assertTrue(agy_mailbox.is_symlink())
+        self.assertTrue(os.access(agy_mailbox, os.X_OK))
 
         # Hooks
         self.assertTrue((home / ".config/agterm/hooks/agy/agy-status-hook.sh").is_symlink())
@@ -257,6 +260,10 @@ class TestInstaller(unittest.TestCase):
             ]
             self.assertTrue(any("mailbox-chat.py" in cmd and "codex-hook" in cmd for cmd in session_start_commands))
             self.assertTrue(any("agterm-codex-status.sh" in cmd for cmd in session_start_commands))
+
+        self.run_installer(home, args=["--uninstall"])
+        self.assertFalse(agy_mailbox.is_symlink())
+        self.assertFalse(agy_mailbox.exists())
 
     def test_reinstall_idempotency(self):
         home = self.root / "home_reinstall"

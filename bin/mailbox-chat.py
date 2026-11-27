@@ -594,12 +594,17 @@ def agy_hook() -> int:
             messages = (out.get("result") or {}).get("messages") or []
             steps: list[dict[str, Any]] = []
             wait_cmd = os.path.abspath(__file__) + " agy-wait"
+            start_waiter = (
+                f"Start `{wait_cmd}` as a tracked background command "
+                "(WaitMsBeforeAsync=500, IsDaemon=false). If terminal sandboxing is enabled, "
+                "request BypassSandbox=true for this command so it can reach agterm's local socket."
+            )
             if messages:
                 save_agy_receipt(pane, messages)
                 agtermctl("msg", "ack", "--as", identity, *[m["id"] for m in messages])
                 rendered = "\n\n".join(render(m) for m in messages)
                 note = (f"{rendered}\n\n[mailbox-chat] Delivered by PreInvocation hook because no waiter was "
-                        f"running. Start `{wait_cmd}` as a background command (WaitMsBeforeAsync=500, IsDaemon=false).")
+                        f"running. {start_waiter}")
                 steps.append({"systemMessage": {"systemMessage": note}})
             elif int(event.get("invocationNum") or 1) <= 1:
                 try:
@@ -611,8 +616,7 @@ def agy_hook() -> int:
                     steps.append({
                         "ephemeralMessage": (
                             "[mailbox-chat] A neighboring split pane is present and no waiter is running here. "
-                            f"Start `{wait_cmd}` as a background command "
-                            "(WaitMsBeforeAsync=500, IsDaemon=false) so peer messages wake you."
+                            f"{start_waiter}"
                         )
                     })
             print(json.dumps({"injectSteps": steps} if steps else {}))
