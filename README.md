@@ -36,7 +36,13 @@ Integrates **Google Antigravity (`agy`)** and **OpenAI Codex CLI (`codex`)** run
 - The guard is a heuristic filter. External scripts, configured Git remotes, computed paths, recursive access through parent directories, and unrecognized shell syntax can escape classification. Some unfamiliar commands can also prompt unnecessarily. It does not guarantee approval for every indirect deletion or SSH connection.
 - Hook execution alone does not establish enforcement under `--dangerously-skip-permissions`, a failing/timed-out hook, or noninteractive execution. Those engine behaviors require separate integration verification. The installer does not change agent mode or cached allow rules.
 
-### 5. Network Recovery & System Maintenance (`examples/upd_all.sh`)
+### 5. Clean Code-Block Copying (`agy-copy`) & Copy-Friendly Rule
+- **Raw Transcript Extraction (`bin/agy-copy`)**: Copies fenced code blocks or full assistant responses straight from Antigravity's raw `transcript_full.jsonl` (avoiding TUI left-margin padding and mid-word soft-wrap artifacts in narrow split panes).
+- **Pane-Aware Discovery**: `agy-status-hook.sh` records the active `transcriptPath` per agterm pane on `Stop`, so running `agy-copy` from a neighboring shell split pane automatically targets the `agy` pane in the same agterm session (with fallback to the newest local `agy` transcript).
+- **Flexible Selection & Backends**: Supports latest block (`agy-copy`), N-th from last (`agy-copy 2`), listing (`-l`), interactive picker (`-i` via `fzf` or prompt), language filters (`--shell`, `--lang`), full response (`--all`), stdout (`-p`), and automatic clipboard detection (`wl-copy`, `xclip`, `xsel`, OSC 52). Omits a trailing newline by default so pasted commands do not auto-execute.
+- **Global Formatting Rule (`rules/agy/shell-command-formatting.md`)**: Linked to `~/.gemini/config/rules/shell-command-formatting.md` (`trigger: always_on`), guiding `agy` to format shell commands in short lines with `\` continuations and `--flag='value'` syntax so mouse selection in narrow splits stays intact.
+
+### 6. Network Recovery & System Maintenance (`examples/upd_all.sh`)
 - **Resilient System Updater**: Updates APT packages, `agy`, `codex`, `opencode`, and `agterm-linux`.
 - **Intelligent Connectivity Verification**: Dual ICMP ping and HTTPS 204 connectivity test with 30-second stability check.
 - **Hardware-Aware Auto-Recovery**: Reconnects the active physical interface (Ethernet or Wi-Fi) based on the lowest main routing table metric (safely ignoring VPN tables like Tailscale).
@@ -50,6 +56,7 @@ Integrates **Google Antigravity (`agy`)** and **OpenAI Codex CLI (`codex`)** run
 ├── bin/
 │   ├── mailbox-chat.py               # Mailbox CLI and transport daemon
 │   ├── agy-mailbox                   # Start agy with a mailbox waiter
+│   ├── agy-copy                      # Copy raw code blocks from agy transcripts
 │   └── codex-mailbox                 # Convenience launcher for Codex peer sessions
 ├── config/
 │   ├── agterm-hooks.conf.fragment    # Hook definition for agterm
@@ -64,10 +71,14 @@ Integrates **Google Antigravity (`agy`)** and **OpenAI Codex CLI (`codex`)** run
 │   └── agy/
 │       ├── agy-status-hook.sh        # Antigravity lifecycle hook & prompt watcher
 │       └── safety-guard.py           # Confirmation filter for destructive/SSH actions
+├── rules/
+│   └── agy/
+│       └── shell-command-formatting.md # Copy-friendly shell command formatting rule
 ├── skills/
 │   ├── agy/mailbox-chat/             # Agent skill for Antigravity
 │   └── codex/mailbox-chat/           # Agent skill for Codex
 ├── tests/
+│   ├── test_agy_copy.py              # Unit & hook integration tests for agy-copy
 │   ├── test_installer.py             # Unit tests for installer and lifecycle management
 │   ├── test_safety_guard.py          # Guard protocol and command/path regression tests
 │   ├── test_linux_agy.py             # Unit tests for agy-wait and Linux mailbox transport
@@ -173,6 +184,31 @@ EOF
 Run background receiver:
 ```bash
 mailbox-chat.py agy-wait
+```
+
+### 3. Copying Code Blocks from `agy` Without TUI Wrap Artifacts
+
+Run `agy-copy` from a neighboring split pane (or any terminal):
+
+```bash
+# Copy the latest code block (no trailing newline)
+agy-copy
+
+# List the 10 most recent code blocks
+agy-copy --list
+
+# Copy the 2nd-from-last code block
+agy-copy 2
+
+# Interactively pick a block (uses fzf when installed)
+agy-copy --pick
+
+# Copy only shell/command blocks or print raw block to stdout
+agy-copy --shell
+agy-copy --print
+
+# Copy the entire last assistant response (raw Markdown)
+agy-copy --all
 ```
 
 ---

@@ -284,6 +284,62 @@ start_watcher() {
   "$script_path" __watch-blocked "$token" "$token_file" </dev/null >/dev/null 2>&1 &
 }
 
+record_transcript_path() {
+  local payload_data=${1:-}
+  [ -n "$payload_data" ] || return 0
+
+  python3 -c '
+import json, os, re, sys, tempfile, time
+
+try:
+    payload = json.loads(sys.argv[1])
+except Exception:
+    sys.exit(0)
+
+path = payload.get("transcriptPath")
+if not path or not isinstance(path, str):
+    sys.exit(0)
+
+tmp_base = sys.argv[2] or "/tmp"
+session_id = sys.argv[3]
+pane_id = sys.argv[4]
+pane = sys.argv[5]
+
+state_dir = os.path.join(tmp_base, f"agterm-agy-transcripts-{os.getuid()}")
+os.makedirs(state_dir, mode=0o700, exist_ok=True)
+try:
+    os.chmod(state_dir, 0o700)
+except OSError:
+    pass
+
+pane_key = pane_id or pane or "main"
+key_raw = f"{session_id}-{pane_key}"
+key = re.sub(r"[^A-Za-z0-9._-]", "_", key_raw)
+dest = os.path.join(state_dir, f"{key}.json")
+
+record = {
+    "transcriptPath": path,
+    "sessionId": session_id,
+    "paneId": pane_id,
+    "pane": pane,
+    "updatedAt": time.time(),
+}
+
+fd, tmp_path = tempfile.mkstemp(prefix=".tmp-", suffix=".json", dir=state_dir)
+try:
+    os.chmod(tmp_path, 0o600)
+    with os.fdopen(fd, "w", encoding="utf-8") as f:
+        json.dump(record, f, ensure_ascii=False)
+        f.write("\n")
+    os.replace(tmp_path, dest)
+except Exception:
+    try:
+        os.unlink(tmp_path)
+    except OSError:
+        pass
+' "$payload_data" "${TMPDIR:-/tmp}" "${AGTERM_SESSION_ID:-}" "${AGTERM_PANE_ID:-}" "${AGTERM_PANE:-}" >/dev/null 2>&1 || true
+}
+
 assistant_message_contains_question() {
   local payload_data=${1:-}
   [ -n "$payload_data" ] || return 1
@@ -349,6 +405,7 @@ case "$action" in
     ;;
   stop)
     stop_watcher
+    record_transcript_path "$payload"
     idle_false_re='"fullyIdle"[[:space:]]*:[[:space:]]*false'
     if [[ $payload =~ $idle_false_re ]] && ! agy_wait_ready; then
       exit 0

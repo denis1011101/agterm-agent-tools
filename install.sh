@@ -27,13 +27,15 @@ Components installed:
       ~/.local/bin/mailbox-chat.py -> bin/mailbox-chat.py
       ~/.local/bin/codex-mailbox   -> bin/codex-mailbox
       ~/.local/bin/agy-mailbox     -> bin/agy-mailbox
+      ~/.local/bin/agy-copy        -> bin/agy-copy
   - agterm hooks:
       ~/.config/agterm/hooks/agy/agy-status-hook.sh        -> hooks/agy/agy-status-hook.sh
       ~/.config/agterm/hooks/agy/safety-guard.py           -> hooks/agy/safety-guard.py
       ~/.config/agterm/agent-status/agterm-agent-status.sh -> hooks/agterm/agterm-agent-status.sh
       ~/.config/agterm/agent-status/agterm-codex-status.sh -> hooks/agterm/agterm-codex-status.sh
       ~/.config/agterm/hooks.conf (mailbox hook entry)
-  - Skills:
+  - Rules & Skills:
+      ~/.gemini/config/rules/shell-command-formatting.md -> rules/agy/shell-command-formatting.md
       ~/.gemini/config/skills/mailbox-chat -> skills/agy/mailbox-chat
       ~/.codex/skills/mailbox-chat         -> skills/codex/mailbox-chat
   - Configuration:
@@ -1381,7 +1383,8 @@ main() {
         manage_codex_hooks
         manage_agterm_hooks_conf
 
-        log_info "Managing agent skills..."
+        log_info "Managing agent rules & skills..."
+        make_symlink "$SCRIPT_DIR/rules/agy/shell-command-formatting.md" "$HOME/.gemini/config/rules/shell-command-formatting.md"
         make_symlink "$SCRIPT_DIR/skills/agy/mailbox-chat"   "$HOME/.gemini/config/skills/mailbox-chat"
         make_symlink "$SCRIPT_DIR/skills/codex/mailbox-chat" "$HOME/.codex/skills/mailbox-chat"
 
@@ -1395,6 +1398,7 @@ main() {
         make_symlink "$SCRIPT_DIR/bin/mailbox-chat.py" "$HOME/.local/bin/mailbox-chat.py"
         make_symlink "$SCRIPT_DIR/bin/codex-mailbox"   "$HOME/.local/bin/codex-mailbox"
         make_symlink "$SCRIPT_DIR/bin/agy-mailbox"     "$HOME/.local/bin/agy-mailbox"
+        make_symlink "$SCRIPT_DIR/bin/agy-copy"        "$HOME/.local/bin/agy-copy"
 
         reload_agterm
         log_info "Uninstallation complete."
@@ -1406,6 +1410,7 @@ main() {
     make_symlink "$SCRIPT_DIR/bin/mailbox-chat.py" "$HOME/.local/bin/mailbox-chat.py"
     make_symlink "$SCRIPT_DIR/bin/codex-mailbox"   "$HOME/.local/bin/codex-mailbox"
     make_symlink "$SCRIPT_DIR/bin/agy-mailbox"     "$HOME/.local/bin/agy-mailbox"
+    make_symlink "$SCRIPT_DIR/bin/agy-copy"        "$HOME/.local/bin/agy-copy"
 
     # 2. Hooks
     log_info "Managing hook scripts..."
@@ -1414,8 +1419,9 @@ main() {
     make_symlink "$SCRIPT_DIR/hooks/agterm/agterm-agent-status.sh" "$HOME/.config/agterm/agent-status/agterm-agent-status.sh"
     make_symlink "$SCRIPT_DIR/hooks/agterm/agterm-codex-status.sh" "$HOME/.config/agterm/agent-status/agterm-codex-status.sh"
 
-    # 3. Skills
-    log_info "Managing agent skills..."
+    # 3. Rules & Skills
+    log_info "Managing agent rules & skills..."
+    make_symlink "$SCRIPT_DIR/rules/agy/shell-command-formatting.md" "$HOME/.gemini/config/rules/shell-command-formatting.md"
     make_symlink "$SCRIPT_DIR/skills/agy/mailbox-chat"   "$HOME/.gemini/config/skills/mailbox-chat"
     if [[ -d "$HOME/.codex" ]]; then
         make_symlink "$SCRIPT_DIR/skills/codex/mailbox-chat" "$HOME/.codex/skills/mailbox-chat"
