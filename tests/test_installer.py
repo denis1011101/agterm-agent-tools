@@ -1141,11 +1141,12 @@ class TestInstaller(unittest.TestCase):
         manifest_file = home / ".local/state/agterm-agent-tools/manifest.json"
         self.assertTrue(manifest_file.exists())
 
-    def test_agy_copy_and_shell_formatting_rule_lifecycle(self):
+    def test_agy_copy_and_agy_rules_lifecycle(self):
         home = self.root / "home_copy_and_rule"
         existing_rule = home / ".gemini/config/rules/shell-command-formatting.md"
         existing_rule.parent.mkdir(parents=True)
         existing_rule.write_text("# old custom rule\n")
+        validator_rule = home / ".gemini/config/rules/prefer-cli-validators.md"
 
         self.run_installer(home)
         copy_link = home / ".local/bin/agy-copy"
@@ -1158,6 +1159,11 @@ class TestInstaller(unittest.TestCase):
             existing_rule.resolve(),
             REPO_ROOT / "rules/agy/shell-command-formatting.md",
         )
+        self.assertTrue(validator_rule.is_symlink())
+        self.assertEqual(
+            validator_rule.resolve(),
+            REPO_ROOT / "rules/agy/prefer-cli-validators.md",
+        )
         backups = list(existing_rule.parent.glob("shell-command-formatting.md.bak.*"))
         self.assertEqual(len(backups), 1)
         self.assertEqual(backups[0].read_text(), "# old custom rule\n")
@@ -1167,10 +1173,11 @@ class TestInstaller(unittest.TestCase):
         backups = list(existing_rule.parent.glob("shell-command-formatting.md.bak.*"))
         self.assertEqual(len(backups), 1)
 
-        # Uninstall removes both symlinks cleanly
+        # Uninstall removes all symlinks cleanly
         self.run_installer(home, args=["--uninstall"])
         self.assertFalse(copy_link.is_symlink())
         self.assertFalse(existing_rule.is_symlink())
+        self.assertFalse(validator_rule.is_symlink())
 
 
 if __name__ == "__main__":

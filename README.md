@@ -35,6 +35,7 @@ Integrates **Google Antigravity (`agy`)** and **OpenAI Codex CLI (`codex`)** run
 - Restricted calls return `force_ask`, which agy documents as ignoring cached Always Allow rules. Other calls return `ask` and use agy's permission flow, including existing cached permissions.
 - The guard is a heuristic filter. External scripts, configured Git remotes, computed paths, recursive access through parent directories, and unrecognized shell syntax can escape classification. Some unfamiliar commands can also prompt unnecessarily. It does not guarantee approval for every indirect deletion or SSH connection.
 - Hook execution alone does not establish enforcement under `--dangerously-skip-permissions`, a failing/timed-out hook, or noninteractive execution. Those engine behaviors require separate integration verification. The installer does not change agent mode or cached allow rules.
+- **Companion Validator Rule (`rules/agy/prefer-cli-validators.md`)**: Linked to `~/.gemini/config/rules/prefer-cli-validators.md` (`trigger: always_on`), guiding `agy` to use standard CLI validators (`py_compile`, `yamllint`, `ansible-playbook --syntax-check`, `jq`, `bash -n`) instead of `python3 -c` one-liners to avoid unnecessary Safety Guard prompts.
 
 ### 5. Clean Code-Block Copying (`agy-copy`) & Copy-Friendly Rule
 - **Raw Transcript Extraction (`bin/agy-copy`)**: Copies fenced code blocks or full assistant responses straight from Antigravity's raw `transcript_full.jsonl` (avoiding TUI left-margin padding and mid-word soft-wrap artifacts in narrow split panes).
@@ -73,6 +74,7 @@ Integrates **Google Antigravity (`agy`)** and **OpenAI Codex CLI (`codex`)** run
 │       └── safety-guard.py           # Confirmation filter for destructive/SSH actions
 ├── rules/
 │   └── agy/
+│       ├── prefer-cli-validators.md    # Prefer standard CLI tools over python3 -c one-liners
 │       └── shell-command-formatting.md # Copy-friendly shell command formatting rule
 ├── skills/
 │   ├── agy/mailbox-chat/             # Agent skill for Antigravity

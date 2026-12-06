@@ -36,6 +36,7 @@ Components installed:
       ~/.config/agterm/hooks.conf (mailbox hook entry)
   - Rules & Skills:
       ~/.gemini/config/rules/shell-command-formatting.md -> rules/agy/shell-command-formatting.md
+      ~/.gemini/config/rules/prefer-cli-validators.md    -> rules/agy/prefer-cli-validators.md
       ~/.gemini/config/skills/mailbox-chat -> skills/agy/mailbox-chat
       ~/.codex/skills/mailbox-chat         -> skills/codex/mailbox-chat
   - Configuration:
@@ -1385,6 +1386,7 @@ main() {
 
         log_info "Managing agent rules & skills..."
         make_symlink "$SCRIPT_DIR/rules/agy/shell-command-formatting.md" "$HOME/.gemini/config/rules/shell-command-formatting.md"
+        make_symlink "$SCRIPT_DIR/rules/agy/prefer-cli-validators.md"    "$HOME/.gemini/config/rules/prefer-cli-validators.md"
         make_symlink "$SCRIPT_DIR/skills/agy/mailbox-chat"   "$HOME/.gemini/config/skills/mailbox-chat"
         make_symlink "$SCRIPT_DIR/skills/codex/mailbox-chat" "$HOME/.codex/skills/mailbox-chat"
 
@@ -1422,6 +1424,7 @@ main() {
     # 3. Rules & Skills
     log_info "Managing agent rules & skills..."
     make_symlink "$SCRIPT_DIR/rules/agy/shell-command-formatting.md" "$HOME/.gemini/config/rules/shell-command-formatting.md"
+    make_symlink "$SCRIPT_DIR/rules/agy/prefer-cli-validators.md"    "$HOME/.gemini/config/rules/prefer-cli-validators.md"
     make_symlink "$SCRIPT_DIR/skills/agy/mailbox-chat"   "$HOME/.gemini/config/skills/mailbox-chat"
     if [[ -d "$HOME/.codex" ]]; then
         make_symlink "$SCRIPT_DIR/skills/codex/mailbox-chat" "$HOME/.codex/skills/mailbox-chat"
